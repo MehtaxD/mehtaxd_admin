@@ -1,0 +1,118 @@
+.page {
+  min-width: 0;
+}
+
+.columns {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px 12px;
+  padding: 16px 18px 18px;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.form input,
+.form select {
+  min-width: 0;
+  min-height: 44px;
+}
+
+.form small,
+.listMessage,
+.terms dt {
+  color: #666;
+  font-size: 13px;
+}
+
+.listHead {
+  gap: 12px;
+}
+
+.listMessage {
+  padding: 0 18px;
+  margin: 14px 0;
+}
+
+.error {
+  color: #a70021;
+}
+
+.notice {
+  color: #1b5e20;
+}
+
+.form p {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.coupon {
+  display: grid;
+  align-items: start;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.coupon + .coupon {
+  border-top: 1px solid var(--line);
+}
+
+.couponTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.couponTitle h3 {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.terms dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 1150px) {
+  .columns {
+    grid-template-columns: minmax(320px, 390px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

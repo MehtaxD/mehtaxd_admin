@@ -1,3 +1,4 @@
+import type { AdminCoupon, CreateAdminCouponInput } from "@/lib/admin-coupons";
 import { safeAdminErrorFromPayload } from "@/lib/safe-api-error";
 
 export class AdminFieldError extends Error {
@@ -307,6 +308,25 @@ export const nestjsApi = {
       request<Product>(`/games/${gameId}/products`, {
         method: "POST",
         body: JSON.stringify(data),
+      }),
+  },
+
+  coupons: {
+    list: () => request<AdminCoupon[]>("/admin/coupons", { cache: "no-store" }),
+    create: (data: CreateAdminCouponInput) =>
+      request<AdminCoupon>("/admin/coupons", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    setActive: (id: string, active: boolean) =>
+      request<AdminCoupon>(`/admin/coupons/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ active }),
+      }),
+    setFeatured: (id: string, featured: boolean) =>
+      request<AdminCoupon[]>(`/admin/coupons/${id}/featured`, {
+        method: "PATCH",
+        body: JSON.stringify({ featured }),
       }),
   },
 

@@ -8,6 +8,7 @@ const legalPage =
   "(privacy-policy|terms-and-conditions|refund-policy|cookie-policy)";
 const allowed: Record<string, RegExp[]> = {
   GET: [
+    /^admin\/coupons$/,
     /^admin\/payment-profiles(\/configuration|\/products)?(\?.*)?$/,
     new RegExp(`^admin/payment-profiles/${uuid}$`),
     /^admin\/(games|categories|products|blogs|legal-pages|orders|order-chats|customers)(\?.*)?$/,
@@ -30,6 +31,7 @@ const allowed: Record<string, RegExp[]> = {
     new RegExp(`^admin/payments/${uuid}/events(\\?.*)?$`),
   ],
   POST: [
+    /^admin\/coupons$/,
     new RegExp(`^admin/orders/${customerUuid}/deliveries/${customerUuid}/evidence/retry$`),
     /^admin\/payment-profiles$/,
     /^games$/,
@@ -42,6 +44,7 @@ const allowed: Record<string, RegExp[]> = {
     new RegExp(`^admin/orders/${customerUuid}/refunds$`),
   ],
   PATCH: [
+    new RegExp(`^admin/coupons/${customerUuid}(/featured)?$`),
     /^admin\/payment-profiles\/store-default$/,
     new RegExp(`^admin/payment-profiles/${uuid}(/assignments)?$`),
     new RegExp(`^(games|categories|products)/${uuid}$`),
