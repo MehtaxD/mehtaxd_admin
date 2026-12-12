@@ -1,4 +1,4 @@
-import type { AdminRentalListing, AdminRentalOrder, AdminRentalRequests, RentalAction, RentalListingInput, RentalRequestGroup } from "@/lib/admin-rentals";
+import type { AdminRentalListing, AdminRentalOrder, AdminRentalRequests, RentalAction, RentalListingInput, RentalRequestGroup, RentalRequestShoppers } from "@/lib/admin-rentals";
 import type { AdminCoupon, CreateAdminCouponInput } from "@/lib/admin-coupons";
 import { safeAdminErrorFromPayload } from "@/lib/safe-api-error";
 
@@ -465,6 +465,8 @@ export const nestjsApi = {
         body: JSON.stringify(fields),
       }),
     requests: () => request<AdminRentalRequests>("/admin/rentals/requests"),
+    requestShoppers: ({ title, platform }: Pick<RentalRequestGroup, "title" | "platform">, page: number, signal: AbortSignal) =>
+      request<RentalRequestShoppers>(`/admin/rentals/requests/shoppers?${new URLSearchParams({ title, platform, page: String(page) })}`, { signal, cache: "no-store" }),
     setRequestsPaused: (paused: boolean) =>
       request<{ paused: boolean }>("/admin/rentals/requests/settings", {
         method: "PATCH",

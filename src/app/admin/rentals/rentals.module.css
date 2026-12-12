@@ -111,6 +111,25 @@
   flex: 0 1 240px;
 }
 
+.requestShoppers ul {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0 0 10px;
+  list-style: none;
+}
+
+.requestShoppers li {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  padding: 8px 0;
+  gap: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.requestShoppers a { text-decoration: underline; text-underline-offset: 3px; }
+
 @media (max-width: 650px) {
   .offerGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

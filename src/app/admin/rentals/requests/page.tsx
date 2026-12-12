@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { type AdminRentalRequests, type RentalRequestGroup, rentalMoney, rentalPlatforms } from "@/lib/admin-rentals";
 import { nestjsApi } from "@/lib/nestjs-api";
 import overview from "../../overview.module.css";
 import styles from "../rentals.module.css";
+import { RequestShoppers } from "./request-shoppers";
 
 const views = [
   ["active", "Active"],
@@ -19,6 +20,7 @@ export default function RentalRequestsPage() {
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -90,7 +92,7 @@ export default function RentalRequestsPage() {
         <>
           <nav className="adminOrderQueues" aria-label="Request status">
             {views.map(([value, label]) => (
-              <button key={value} type="button" className={view === value ? "active" : undefined} aria-pressed={view === value} onClick={() => setView(value)}>
+              <button key={value} type="button" className={view === value ? "active" : undefined} aria-pressed={view === value} onClick={() => { setView(value); setOpenGroup(null); }}>
                 {label} <span>{inbox.groups.filter((group) => group.status === value).length}</span>
               </button>
             ))}
@@ -100,9 +102,17 @@ export default function RentalRequestsPage() {
               <table className={`adminOrderTable ${styles.table}`}>
                 <thead><tr><th scope="col">Game and platform</th><th scope="col">Verified shoppers</th><th scope="col">Last 30 days</th><th scope="col">Duration and median budget</th><th scope="col">Actions</th></tr></thead>
                 <tbody>
-                  {groups.map((group) => (
-                    <tr key={`${group.title}:${group.platform}`}>
-                      <td><strong>{group.title}</strong><small>{rentalPlatforms[group.platform]}</small></td>
+                  {groups.map((group) => {
+                    const key = JSON.stringify([group.title, group.platform]);
+                    const expanded = openGroup === key;
+                    return <Fragment key={key}>
+                    <tr>
+                      <td>
+                        <strong>{group.title}</strong><small>{rentalPlatforms[group.platform]}</small>
+                        <button type="button" className="adminButton" aria-label={`${expanded ? "Hide" : "View"} requesters for ${group.title} on ${rentalPlatforms[group.platform]}`} aria-expanded={expanded} onClick={() => setOpenGroup(expanded ? null : key)}>
+                          {expanded ? "Hide requesters" : "View requesters"}
+                        </button>
+                      </td>
                       <td>{group.buyers}</td>
                       <td>{group.last30Days}</td>
                       <td>{group.durations.map(({ days, count, medianBudgetMinor }) => <div key={days}>{days} {days === 1 ? "day" : "days"} · {count} · {medianBudgetMinor === null ? "No budget" : rentalMoney(medianBudgetMinor)}</div>)}</td>
@@ -119,7 +129,9 @@ export default function RentalRequestsPage() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    {expanded && <tr><td colSpan={5}><RequestShoppers group={group} /></td></tr>}
+                    </Fragment>;
+                  })}
                 </tbody>
               </table>
             </div>

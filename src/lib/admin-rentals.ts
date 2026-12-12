@@ -76,6 +76,21 @@ export interface AdminRentalRequests {
   groups: RentalRequestGroup[];
 }
 
+export interface RentalRequestShopper {
+  customerId: string;
+  displayName: string | null;
+  email: string | null;
+  contactMethod: "discord" | "whatsapp" | null;
+  contactValue: string | null;
+  days: number;
+  maxBudgetMinor: number | null;
+}
+
+export interface RentalRequestShoppers {
+  shoppers: RentalRequestShopper[];
+  hasNextPage: boolean;
+}
+
 export const RENTAL_DAY_MS = 24 * 60 * 60 * 1000;
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });

@@ -158,11 +158,11 @@ export async function adminBackend(path: string, init: RequestInit = {}, binary 
   }
   const headers = new Headers({
     "Content-Type": upstream.headers.get("content-type") || "application/json",
+    "Cache-Control": "private, no-store",
   });
   if (binary) {
     const disposition = upstream.headers.get("content-disposition");
     if (disposition) headers.set("Content-Disposition", disposition);
-    headers.set("Cache-Control", "private, no-store");
     headers.set("X-Content-Type-Options", "nosniff");
   }
   const response = new NextResponse(body || null, {

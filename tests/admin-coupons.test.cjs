@@ -133,6 +133,7 @@ test("Admin proxy forwards only the explicit rental routes", async () => {
     ["GET", "/admin/rentals"],
     ["GET", "/admin/rentals/orders"],
     ["GET", "/admin/rentals/requests"],
+    ["GET", "/admin/rentals/requests/shoppers?title=Forza+Horizon+6&platform=ps5&page=1"],
     ["POST", "/admin/rentals"],
     ["PATCH", `/admin/rentals/${id}`],
     ["POST", `/admin/rentals/orders/${id}/activate`],
@@ -150,6 +151,7 @@ test("Admin proxy forwards only the explicit rental routes", async () => {
     ["POST", `/admin/rentals/orders/${id}/activate?override=1`],
     ["POST", `/admin/rentals/orders/${id}/unexpected`],
     ["GET", "/admin/rentals/requests/settings"],
+    ["POST", "/admin/rentals/requests/shoppers?title=Forza&platform=ps5"],
   ]) assert.equal((await send(method, endpoint)).status, 404);
 
   assert.deepEqual(forwarded, allowed);

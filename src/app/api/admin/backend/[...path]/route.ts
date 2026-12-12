@@ -10,6 +10,7 @@ const allowed: Record<string, RegExp[]> = {
   GET: [
     /^admin\/orders\/summary$/,
     /^admin\/rentals(\/(orders|requests))?$/,
+    /^admin\/rentals\/requests\/shoppers\?.+$/,
     /^admin\/coupons$/,
     /^admin\/payment-profiles(\/configuration|\/products)?(\?.*)?$/,
     new RegExp(`^admin/payment-profiles/${uuid}$`),
