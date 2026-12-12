@@ -86,13 +86,13 @@ test("Admin route boundary is actionable and does not render exception details",
 });
 
 test("failed dashboard and selector loads are not rendered as real zero or empty data", () => {
-  const dashboard = read("src/app/admin/page.tsx");
+  const dashboard = read("src/components/admin-sales-summary.tsx");
   const categories = read("src/app/admin/categories/page.tsx");
   const products = read("src/app/admin/products/page.tsx");
   const categoryEditor = read("src/app/admin/categories/[id]/page.tsx");
   const productEditor = read("src/app/admin/products/[id]/page.tsx");
-  assert.match(dashboard, /stats\.products \?\? "Unavailable"/);
-  assert.match(dashboard, /Product totals couldn’t load/);
+  assert.match(dashboard, /state\.status === "error" && <p role="alert">Order totals couldn’t load/);
+  assert.match(dashboard, /state\.status === "ready" && \(state\.rows\.length > 0/);
   assert.match(categories, /Game filters couldn’t load/);
   assert.match(products, /Category filters couldn’t load/);
   assert.match(categoryEditor, /Games couldn’t load, so this category cannot be assigned safely/);

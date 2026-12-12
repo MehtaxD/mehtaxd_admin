@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { type AdminRentalRequests, type RentalRequestGroup, rentalMoney, rentalPlatforms } from "@/lib/admin-rentals";
 import { nestjsApi } from "@/lib/nestjs-api";
+import overview from "../../overview.module.css";
 import styles from "../rentals.module.css";
 
 const views = [
@@ -69,7 +70,7 @@ export default function RentalRequestsPage() {
 
   return (
     <>
-      <header className="adminPageHead">
+      <header className={overview.pageHeader}>
         <div><h1>Rental requests</h1><p>See which games verified shoppers want to rent and their budgets by duration.</p></div>
         {inbox ? (
           <div className={styles.actions}>

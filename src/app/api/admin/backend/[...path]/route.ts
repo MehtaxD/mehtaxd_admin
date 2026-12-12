@@ -8,6 +8,7 @@ const legalPage =
   "(privacy-policy|terms-and-conditions|refund-policy|cookie-policy)";
 const allowed: Record<string, RegExp[]> = {
   GET: [
+    /^admin\/orders\/summary$/,
     /^admin\/rentals(\/(orders|requests))?$/,
     /^admin\/coupons$/,
     /^admin\/payment-profiles(\/configuration|\/products)?(\?.*)?$/,

@@ -478,6 +478,8 @@ export const nestjsApi = {
   },
 
   orders: {
+    summary: (signal?: AbortSignal) =>
+      request<AdminOrderSummary[]>("/admin/orders/summary", { signal, cache: "no-store" }),
     list: (params?: {
       page?: number;
       limit?: number;
@@ -1065,6 +1067,15 @@ export interface AdminOrder {
     metadata?: { reason?: string };
   }>;
   events?: OrderEvent[];
+}
+
+export interface AdminOrderSummary {
+  currency: string;
+  ordersPlaced: number;
+  paidOrders: number;
+  grossPaidMinor: number;
+  refundedMinor: number;
+  storeCreditMinor: number;
 }
 
 export interface AdminOrderList {

@@ -1,18 +1,18 @@
+import Link from "next/link";
+import { AdminSalesSummary } from "@/components/admin-sales-summary";
+import styles from "../overview.module.css";
+
 export default function AdminAnalyticsPage() {
   return (
-    <>
-      <div className="adminPageHead">
+    <div className={styles.overview}>
+      <header className={styles.pageHeader}>
         <div>
-          <div className="adminEyebrow">Control center</div>
-          <h1>Analytics</h1>
-          <p>Revenue, conversion, and cohort analytics.</p>
+          <h1>Sales analytics</h1>
+          <p>See how many orders came in, what buyers paid, and how much was refunded.</p>
         </div>
-      </div>
-      <div className="adminPanel">
-        <div style={{ padding: 24, textAlign: "center", color: "#777" }}>
-          <p>Analytics dashboard coming soon. Connect to NestJS analytics endpoints.</p>
-        </div>
-      </div>
-    </>
+        <Link className="adminButton" href="/admin/orders">View orders</Link>
+      </header>
+      <AdminSalesSummary detailed />
+    </div>
   );
 }

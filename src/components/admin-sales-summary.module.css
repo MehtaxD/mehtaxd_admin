@@ -1,0 +1,43 @@
+.summary {
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid #e7e7e7;
+  border-radius: 14px;
+  background: #fff;
+  color: #18191c;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.heading h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.02em; }
+.heading p, .note { margin: 6px 0 0; color: #595b64; font-size: .875rem; line-height: 1.5; }
+.heading button { min-height: 42px; }
+.currency { margin-top: 20px; }
+.currency h3 { margin: 0 0 8px; color: #595b64; font-size: .875rem; }
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid #e7e7e7;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #e7e7e7;
+}
+
+.metrics > div { min-width: 0; padding: clamp(12px, 2vw, 18px); background: #fafafa; }
+.metrics dt { font-size: .875rem; font-weight: 700; line-height: 1.3; }
+.metrics dd { margin: 8px 0 0; }
+.metrics strong { display: block; font-size: clamp(1.25rem, 2.7vw, 1.875rem); line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.metrics span { display: block; margin-top: 5px; color: #595b64; font-size: .8125rem; line-height: 1.35; }
+.note { margin-top: 16px; max-width: 68ch; }
+
+@media (max-width: 1050px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

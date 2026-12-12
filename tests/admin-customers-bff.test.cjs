@@ -72,6 +72,23 @@ test('customer API client: all existing detail reads and actions pass exact BFF 
   assert.deepEqual(JSON.parse(credit.body), { amountMinor: 100, reason: 'Regression test credit' });
 });
 
+test('sales summary is an exact authenticated read-only route', async () => {
+  const endpoint = '/admin/orders/summary';
+  const admin = harness();
+  await admin.client.orders.summary();
+  assert.equal(admin.calls.length, 1);
+  assert.equal(admin.calls[0].url, `http://backend.test${endpoint}`);
+  assert.equal(new Headers(admin.calls[0].headers).get('authorization'), 'Bearer test-admin-token');
+  assert.equal(admin.calls[0].cache, 'no-store');
+  const guest = harness({ token: null });
+  assert.equal((await guest.send('GET', endpoint)).status, 401);
+  assert.equal(guest.calls.length, 0);
+  for (const [method, path] of [['POST', endpoint], ['GET', `${endpoint}?detail=1`], ['GET', `${endpoint}/other`]]) {
+    assert.equal((await admin.send(method, path)).status, 404);
+  }
+  assert.equal(admin.calls.length, 1);
+});
+
 test('malformed IDs, unsupported methods, unapproved nested paths never reach backend', async () => {
   const cases = [
     ['GET', '/admin/customers/not-a-uuid'],
