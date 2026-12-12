@@ -1,0 +1,118 @@
+.page {
+  display: grid;
+  gap: 16px;
+}
+
+.page :global(.adminPageHead) {
+  margin: 0;
+}
+
+.tabs,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+  padding: clamp(14px, 2vw, 22px);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+}
+
+.fieldGrid label,
+.offerGrid label {
+  min-width: 0;
+}
+
+.fieldGrid textarea {
+  width: 100%;
+}
+
+.form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.form legend {
+  padding-inline: 5px;
+  font-weight: 700;
+}
+
+.offerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+  align-items: end;
+  gap: 10px;
+  padding-block: 10px;
+}
+
+.offerGrid + .offerGrid {
+  border-top: 1px solid var(--line);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  overflow-wrap: anywhere;
+}
+
+.check input {
+  flex: none;
+}
+
+.coverField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.coverField label:first-child {
+  flex: 1 1 230px;
+}
+
+.coverField input[type="file"] {
+  max-width: 100%;
+}
+
+.empty {
+  padding: 20px;
+}
+
+.table th,
+.table td {
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filter > label {
+  flex: 0 1 240px;
+}
+
+@media (max-width: 650px) {
+  .offerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

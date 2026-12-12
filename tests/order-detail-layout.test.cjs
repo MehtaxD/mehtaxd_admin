@@ -13,7 +13,7 @@ test("Order conversation has a spacious bounded viewport and allows page scroll 
   assert.match(rule, /overscroll-behavior:\s*auto\s*;/);
 });
 
-function renderOrder(status = "completed", fulfillment = "completed", deliveryItems = [], api = {}, changes=[]) {
+function renderOrder(status = "completed", fulfillment = "completed", deliveryItems = [], api = {}, changes=[], rental = null) {
   let state = 0;
   const order = {
     id: "order",
@@ -53,6 +53,7 @@ function renderOrder(status = "completed", fulfillment = "completed", deliveryIt
       },
     ],
     events: [],
+    rental,
   };
   const react = {
     useState(initial) {
@@ -94,6 +95,8 @@ function renderOrder(status = "completed", fulfillment = "completed", deliveryIt
         if (name === "next/link") return { default: "a" };
         if (name === "@/components/order-refunds")
           return { OrderRefunds: "refund-controls" };
+        if (name === "@/components/rental-order-panel")
+          return { RentalOrderPanel: "rental-controls" };
         if (name === "@/lib/order-chat-realtime")
           return { useAdminOrderChatRealtime: () => "connected" };
         if (name === "@/lib/nestjs-api") return { nestjsApi: api };
@@ -200,4 +203,22 @@ test("delivery form uploads multiple images sequentially to the current Order",a
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(calls.length,2);
   assert.deepEqual(calls.map(c=>c.id),['order','order']);
+});
+
+test("expired rental keeps the conversation and refund controls and hides its composer", () => {
+  const rental = {
+    platform: "ps5",
+    days: 7,
+    status: "needs_access_removal",
+    startsAt: "2026-10-17T08:00:00Z",
+    endsAt: "2026-10-24T08:00:00Z",
+  };
+  const all = nodes(renderOrder("confirmed", "processing", [], {}, [], rental));
+  const controls = all.find((node) => node.type === "rental-controls");
+  assert.equal(controls.props.rental.orderId, "order");
+  assert.equal(controls.props.rental.platform, "ps5");
+  assert.match(text(all), /Rental ended\. This chat is read-only\./);
+  assert.ok(all.some((node) => node.type === "ol" && /adminChatViewport/.test(node.props.className ?? "")));
+  assert.ok(!all.some((node) => node.props.id === "admin-chat-body"));
+  assert.ok(all.some((node) => node.type === "refund-controls"));
 });

@@ -111,3 +111,46 @@ test("coupon input rejects fractional percentages, unsupported codes, oversized 
     assert.throws(() => readCouponInput(toForm({ ...base, ...override })));
   }
 });
+
+test("Admin proxy forwards only the explicit rental routes", async () => {
+  const forwarded = [];
+  const route = load("src/app/api/admin/backend/[...path]/route.ts", {
+    "next/server": { NextResponse: Response },
+    "@/lib/admin-api-route": {
+      proxyAdminRequest: async (request, path) => {
+        forwarded.push([request.method, path]);
+        return new Response(null, { status: 204 });
+      },
+    },
+  });
+  async function send(method, endpoint) {
+    const request = new Request(`http://localhost:3001/api/admin/backend${endpoint}`, { method });
+    return route[method](request, {
+      params: Promise.resolve({ path: endpoint.split("?")[0].slice(1).split("/") }),
+    });
+  }
+  const allowed = [
+    ["GET", "/admin/rentals"],
+    ["GET", "/admin/rentals/orders"],
+    ["GET", "/admin/rentals/requests"],
+    ["POST", "/admin/rentals"],
+    ["PATCH", `/admin/rentals/${id}`],
+    ["POST", `/admin/rentals/orders/${id}/activate`],
+    ["POST", `/admin/rentals/orders/${id}/remove`],
+    ["POST", `/admin/rentals/orders/${id}/correct`],
+    ["PATCH", "/admin/rentals/requests/settings"],
+    ["POST", "/admin/rentals/requests/moderate"],
+  ];
+  for (const [method, endpoint] of allowed)
+    assert.equal((await send(method, endpoint)).status, 204);
+
+  for (const [method, endpoint] of [
+    ["DELETE", `/admin/rentals/${id}`],
+    ["POST", "/admin/rentals/orders/not-a-uuid/activate"],
+    ["POST", `/admin/rentals/orders/${id}/activate?override=1`],
+    ["POST", `/admin/rentals/orders/${id}/unexpected`],
+    ["GET", "/admin/rentals/requests/settings"],
+  ]) assert.equal((await send(method, endpoint)).status, 404);
+
+  assert.deepEqual(forwarded, allowed);
+});

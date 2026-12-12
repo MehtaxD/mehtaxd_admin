@@ -1,3 +1,4 @@
+import type { AdminRentalListing, AdminRentalOrder, AdminRentalRequests, RentalAction, RentalListingInput, RentalRequestGroup } from "@/lib/admin-rentals";
 import type { AdminCoupon, CreateAdminCouponInput } from "@/lib/admin-coupons";
 import { safeAdminErrorFromPayload } from "@/lib/safe-api-error";
 
@@ -447,6 +448,32 @@ export const nestjsApi = {
       request<LegalPage>(`/admin/legal-pages/${pageKey}`, {
         method: "PATCH",
         body: JSON.stringify(data),
+      }),
+  },
+
+  rentals: {
+    list: () => request<AdminRentalListing[]>("/admin/rentals"),
+    save: (data: RentalListingInput, id?: string) =>
+      request<AdminRentalListing>(id ? `/admin/rentals/${id}` : "/admin/rentals", {
+        method: id ? "PATCH" : "POST",
+        body: JSON.stringify(data),
+      }),
+    orders: () => request<AdminRentalOrder[]>("/admin/rentals/orders"),
+    orderAction: (orderId: string, action: RentalAction, fields: { startsAt?: string; reason?: string } = {}) =>
+      request<AdminRentalOrder>(`/admin/rentals/orders/${orderId}/${action}`, {
+        method: "POST",
+        body: JSON.stringify(fields),
+      }),
+    requests: () => request<AdminRentalRequests>("/admin/rentals/requests"),
+    setRequestsPaused: (paused: boolean) =>
+      request<{ paused: boolean }>("/admin/rentals/requests/settings", {
+        method: "PATCH",
+        body: JSON.stringify({ paused }),
+      }),
+    moderateRequests: (group: Pick<RentalRequestGroup, "title" | "platform">, action: "archive" | "spam" | "restore") =>
+      request<unknown>("/admin/rentals/requests/moderate", {
+        method: "POST",
+        body: JSON.stringify({ title: group.title, platform: group.platform, action }),
       }),
   },
 
@@ -900,6 +927,8 @@ export interface ChatMessage {
 }
 
 export interface OrderChat {
+  readOnly?: boolean;
+  readOnlyReason?: string;
   orderNumber: string;
   orderId?: string;
   unreadCount: number;
@@ -1027,6 +1056,14 @@ export interface AdminOrder {
   reconciliationRequired?: boolean;
   reconciliationReason?: string | null;
   items: OrderItem[];
+  rental?: Pick<AdminRentalOrder, "platform" | "days" | "status" | "startsAt" | "endsAt"> | null;
+  rentalHistory?: Array<{
+    id: string;
+    eventType: string;
+    actorUserId: string | null;
+    createdAt: string;
+    metadata?: { reason?: string };
+  }>;
   events?: OrderEvent[];
 }
 

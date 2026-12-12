@@ -39,6 +39,7 @@ const nav = [
   { href: "/admin/reviews", label: "Reviews", icon: MessageCircle },
   { href: "/admin/legal-pages", label: "Legal Pages", icon: FileText },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/admin/rentals", label: "Rentals", icon: Gamepad2 },
   { href: "/admin/chats", label: "Chats", icon: Headset },
   { href: "/admin/content", label: "Content", icon: FileText },
   { href: "/admin/seo", label: "SEO", icon: Search },

@@ -8,6 +8,7 @@ const legalPage =
   "(privacy-policy|terms-and-conditions|refund-policy|cookie-policy)";
 const allowed: Record<string, RegExp[]> = {
   GET: [
+    /^admin\/rentals(\/(orders|requests))?$/,
     /^admin\/coupons$/,
     /^admin\/payment-profiles(\/configuration|\/products)?(\?.*)?$/,
     new RegExp(`^admin/payment-profiles/${uuid}$`),
@@ -31,6 +32,9 @@ const allowed: Record<string, RegExp[]> = {
     new RegExp(`^admin/payments/${uuid}/events(\\?.*)?$`),
   ],
   POST: [
+    /^admin\/rentals$/,
+    /^admin\/rentals\/requests\/moderate$/,
+    new RegExp(`^admin/rentals/orders/${customerUuid}/(activate|remove|correct)$`),
     /^admin\/coupons$/,
     new RegExp(`^admin/orders/${customerUuid}/deliveries/${customerUuid}/evidence/retry$`),
     /^admin\/payment-profiles$/,
@@ -44,6 +48,8 @@ const allowed: Record<string, RegExp[]> = {
     new RegExp(`^admin/orders/${customerUuid}/refunds$`),
   ],
   PATCH: [
+    /^admin\/rentals\/requests\/settings$/,
+    new RegExp(`^admin/rentals/${customerUuid}$`),
     new RegExp(`^admin/coupons/${customerUuid}(/featured)?$`),
     /^admin\/payment-profiles\/store-default$/,
     new RegExp(`^admin/payment-profiles/${uuid}(/assignments)?$`),

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { OrderRefunds } from '@/components/order-refunds';
+import { RentalOrderPanel } from "@/components/rental-order-panel";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowIcon, ChevronDown, Loader2, RotateCcw } from "@/components/icons";
@@ -116,6 +117,30 @@ export default function AdminOrderDetailPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [deliveries, setDeliveries] = useState<OrderDelivery[]>([]);
   const [chatBody, setChatBody] = useState("");
+  const [expiredRentalDeadline, setExpiredRentalDeadline] = useState<string | null>(null);
+  const [rentalChatReadOnlyReason, setRentalChatReadOnlyReason] = useState("");
+  const rental = order?.rental;
+  const expiresAt = rental?.endsAt;
+  const rentalEnded = Boolean(rental && (
+    rental.status === "needs_access_removal" || rental.status === "closed" ||
+    (expiresAt !== null && expiresAt === expiredRentalDeadline)
+  ));
+  const rentalChatBlockReason = rentalEnded ? "Rental ended. This chat is read-only."
+    : rental?.status === "unpaid" ? "Order chat is available after payment."
+    : rental ? rentalChatReadOnlyReason : "";
+
+  useEffect(() => {
+    if (!expiresAt || rentalEnded) return;
+    const deadline = expiresAt;
+    let timer: number;
+    function checkDeadline() {
+      const remaining = Date.parse(deadline) - Date.now();
+      if (remaining <= 0) setExpiredRentalDeadline(deadline);
+      else timer = window.setTimeout(checkDeadline, Math.min(remaining, 2_147_483_647));
+    }
+    timer = window.setTimeout(checkDeadline, 0);
+    return () => window.clearTimeout(timer);
+  }, [expiresAt, rentalEnded]);
   const [deliveryPayload, setDeliveryPayload] = useState("");
   const [deliverySummary, setDeliverySummary] = useState("");
   const [deliveryFormOpen,setDeliveryFormOpen]=useState(false);
@@ -197,6 +222,7 @@ export default function AdminOrderDetailPage() {
         ),
       );
       setDeliveries(deliveryList.items);
+      setRentalChatReadOnlyReason(chat.readOnly ? chat.readOnlyReason || "Order Chat is read-only." : "");
     } catch (err) {
       setError(
         err instanceof Error
@@ -366,7 +392,11 @@ export default function AdminOrderDetailPage() {
 
   async function sendAdminMessage() {
     const body = chatBody.trim();
-    if (!body) return;
+    if (!body || !order || rentalChatBlockReason) return;
+    if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
+      setExpiredRentalDeadline(expiresAt);
+      return;
+    }
     const clientMessageId = `admin-web-${Date.now()}-${crypto.randomUUID()}`;
     const optimisticId = `optimistic:${clientMessageId}`;
     setMessages((current) => [
@@ -547,6 +577,26 @@ export default function AdminOrderDetailPage() {
               "Review the payment attempt and Order state before fulfillment."}
           </span>
         </div>
+      ) : null}
+
+      {rental ? (
+        <RentalOrderPanel
+          rental={{
+            ...rental,
+            name: order.items[0]?.productName ?? "Game rental",
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            customerEmail: order.customerEmail,
+            status: rentalEnded && rental.status === "active" ? "needs_access_removal" : rental.status,
+          }}
+          history={order.rentalHistory}
+          onChange={(updated) => {
+            setExpiredRentalDeadline(null);
+            setRentalChatReadOnlyReason("");
+            setOrder((current) => current ? { ...current, rental: updated } : current);
+            void nestjsApi.orders.get(order.id).then(setOrder).catch(() => undefined);
+          }}
+        />
       ) : null}
 
       <div className="adminOrderNextActions">
@@ -953,6 +1003,7 @@ export default function AdminOrderDetailPage() {
                 ) : null}
               </div>
 
+              {rentalChatBlockReason ? <p className="adminChatSafety" role="status">{rentalChatBlockReason}</p> : (
               <div className="adminChatComposer">
                 <label className="srOnly" htmlFor="admin-chat-body">
                   Reply to customer
@@ -984,6 +1035,7 @@ export default function AdminOrderDetailPage() {
                   <ArrowIcon size={16} />
                 </button>
               </div>
+              )}
             </div>
           </section>
         </section>
