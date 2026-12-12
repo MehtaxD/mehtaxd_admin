@@ -103,6 +103,7 @@ function ListingEditor({ listing, onCancel, onSave }: {
         seoDescription: field("seoDescription"),
         published,
         featured: form.has("featured"),
+        inventory: { ps5: Number(field("stock-ps5")), xbox: Number(field("stock-xbox")) },
         ...(published ? { fulfillmentReady: form.has("fulfillmentReady") } : {}),
         offers: pricedOffers,
       };
@@ -174,6 +175,18 @@ function ListingEditor({ listing, onCancel, onSave }: {
             const key = crypto.randomUUID();
             setFaqs((current) => [...current, { key, question: "", answer: "" }]);
           }}>Add FAQ</button>
+        </fieldset>
+        <fieldset>
+          <legend>Rental stock</legend>
+          <p className="adminHint">Enter how many buyers can rent this game at the same time on each console. Each console shares its stock across all durations.</p>
+          <div className={styles.fieldGrid}>
+            <label className="adminField">PS5 stock
+              <input name="stock-ps5" type="number" min={0} max={1000} required defaultValue={listing?.inventory?.ps5 ?? 0} />
+            </label>
+            <label className="adminField">Xbox Series X|S stock
+              <input name="stock-xbox" type="number" min={0} max={1000} required defaultValue={listing?.inventory?.xbox ?? 0} />
+            </label>
+          </div>
         </fieldset>
         <fieldset>
           <legend>Platform offers</legend>

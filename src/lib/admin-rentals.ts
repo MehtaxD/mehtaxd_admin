@@ -23,6 +23,7 @@ export interface RentalListingFields {
   seoDescription: string | null;
   published: boolean;
   featured?: boolean;
+  inventory?: Record<RentalPlatform, number>;
   deliveryText: string | null;
 }
 
