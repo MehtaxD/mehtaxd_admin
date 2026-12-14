@@ -229,7 +229,16 @@
   }
 
   .adminCustomersListTable {
-    min-width: 980px;
+    min-width: 0;
+  }
+
+  .adminCustomersListPage .adminOperationalFilters {
+    border-left-width: 1px;
+  }
+
+  .adminCustomersListTable .adminOperationalAction .adminButton {
+    min-height: 44px;
+    white-space: nowrap;
   }
 
   .adminOperationalTable th {
@@ -736,11 +745,9 @@
   }
 
   .adminCustomerTotal span {
-    color: #999;
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    color: #5e5e66;
+    font-size: 12px;
+    font-weight: 650;
   }
 
   .adminCustomerNotice {
@@ -769,15 +776,13 @@
     display: inline-flex;
     align-items: center;
     width: fit-content;
-    padding: 5px 7px;
+    padding: 5px 8px;
     border-radius: 999px;
     background: #f1f1f3;
     color: #555;
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: 0.06em;
-    line-height: 1;
-    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
   }
 
   .adminCustomerStatus.active,
@@ -798,31 +803,74 @@
     color: #b42318;
   }
 
+  .adminCustomerProfile,
+  .adminCustomersListPage {
+    max-width: 1280px;
+    margin-inline: auto;
+  }
+
+  .adminCustomerBack,
+  .adminCustomerJump a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    border-radius: 8px;
+    color: #53535b;
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .adminCustomerBack svg {
+    transform: rotate(180deg);
+  }
+
+  .adminCustomerBack:hover,
+  .adminCustomerJump a:hover {
+    color: #b80024;
+  }
+
+  .adminPageHead.adminCustomerDetailHead {
+    margin: 8px 0 16px;
+  }
+
+  .adminCustomerDetailHead p {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .adminCustomerDetailHead h1,
   .adminCustomerDetailHead p {
     overflow-wrap: anywhere;
   }
 
-  .adminCustomerDetailHead p .adminCustomerStatus {
-    margin-left: 4px;
-    vertical-align: middle;
+  .adminCustomerJump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 4px;
+    border-block: 1px solid #e4e4e7;
   }
 
-  .adminCustomerDetailGrid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
-    gap: 18px;
-    align-items: start;
+  .adminCustomerJump a {
+    padding-inline: 10px;
   }
 
-  .adminCustomerDetailGrid .adminPanel,
+  .adminCustomerJump a:hover {
+    background: #fff;
+  }
+
   .adminCustomerSection {
+    scroll-margin-top: 88px;
     min-width: 0;
     overflow: hidden;
   }
 
   .adminCustomerFacts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr));
     gap: 1px;
     margin: 0;
     background: #ededed;
@@ -835,17 +883,16 @@
   }
 
   .adminCustomerFacts dt {
-    color: #999;
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    color: #5e5e66;
+    font-size: 12px;
+    font-weight: 650;
   }
 
   .adminCustomerFacts dd {
-    margin: 6px 0 0;
+    margin: 4px 0 0;
     color: #222;
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 1.45;
     overflow-wrap: anywhere;
   }
 
@@ -905,6 +952,10 @@
     padding: 26px 18px;
     color: #777;
     font-size: 12px;
+  }
+
+  .adminCustomerEmpty > .adminButton {
+    margin-top: 10px;
   }
 
   .adminCustomerError {
@@ -1017,22 +1068,25 @@
     font-size: 11px;
   }
 
-  .adminCustomerModalBackdrop {
-    position: fixed;
-    z-index: 100;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 18px;
+  .adminCustomerDialog {
+    width: min(480px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    border: 0;
+    border-radius: 12px;
+    padding: 0;
+    overflow: auto;
+    box-shadow: 0 24px 80px rgb(0 0 0 / 0.24);
+  }
+
+  .adminCustomerDialog::backdrop {
     background: rgb(0 0 0 / 0.48);
   }
 
   .adminCustomerModal {
-    width: min(480px, 100%);
     display: grid;
     gap: 12px;
     padding: 22px;
-    box-shadow: 0 24px 80px rgb(0 0 0 / 0.24);
   }
 
   .adminCustomerModal > p {
@@ -1047,19 +1101,19 @@
     gap: 8px;
   }
 
-  .adminWalletBalance { display:flex; align-items:baseline; gap:10px; padding:22px 0; }
+  .adminWalletBalance {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 16px 18px;
+    font-variant-numeric: tabular-nums;
+  }
   .adminWalletBalance span { color:var(--muted); font-size:12px; }
   .adminWalletBalance strong { margin-left:auto; font-size:28px; letter-spacing:-.04em; }
   .adminWalletBalance small { color:var(--muted); font-weight:800; }
   .walletCredit { color:#35a86b; font-weight:800; }
   .walletDebit { color:var(--text); font-weight:800; }
   .adminCustomerModal input { width:100%; min-height:44px; border:1px solid var(--line); background:var(--surface); color:var(--text); padding:0 12px; }
-
-  @media (max-width: 1050px) {
-    .adminCustomerDetailGrid {
-      grid-template-columns: 1fr;
-    }
-  }
 
   @media (max-width: 760px) {
     .adminCustomerFilters {
@@ -1080,7 +1134,13 @@
       max-width: none;
     }
     .adminCustomerFacts {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .adminCustomerFacts > div {
+      padding: 12px;
+    }
+    .adminCustomerNestedTable {
+      padding: 0 12px 12px;
     }
     .adminCustomerMethods li {
       align-items: flex-start;
@@ -1107,6 +1167,11 @@
   }
 
   @media (max-width: 410px) {
+    .adminCustomerJump {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .adminCustomerFilters form > div {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
@@ -2034,18 +2099,6 @@
     color: #e6002d;
   }
 
-  .adminStoreLabel {
-    margin: 0 7px 14px;
-    padding: 8px 10px;
-    border-radius: 9px;
-    background: #fff1f4;
-    color: #9c1730;
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
   .adminDot {
     width: 7px;
     height: 7px;
@@ -2057,11 +2110,24 @@
 
   .adminNav {
     display: grid;
-    gap: 3px;
+    gap: 10px;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: 2px;
+    padding: 0 4px 12px;
+  }
+
+  .adminNavGroup + .adminNavGroup {
+    border-top: 1px solid #ececef;
+    padding-top: 8px;
+  }
+
+  .adminNavGroupLabel {
+    display: block;
+    padding: 6px 12px 3px;
+    color: #65656d;
+    font-size: 11px;
+    font-weight: 650;
   }
 
   .adminNav a,
@@ -2072,9 +2138,9 @@
     min-height: 44px;
     padding: 9px 12px;
     border-radius: 7px;
-    color: #626262;
+    color: #515159;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 650;
     position: relative;
     transition: background-color 140ms ease-out, color 140ms ease-out;
   }
@@ -2297,9 +2363,9 @@
 
   .adminPageHead h1 {
     font-family: var(--font-display);
-    font-size: 34px;
-    line-height: 1;
-    letter-spacing: -0.06em;
+    font-size: clamp(27px, 3vw, 34px);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
     margin: 0;
   }
 

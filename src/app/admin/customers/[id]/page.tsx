@@ -4,7 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Loader2 } from "@/components/icons";
+import { ArrowIcon, ArrowUpRight, Loader2 } from "@/components/icons";
 import {
   type AdminCustomer,
   type AdminCustomerAudit,
@@ -64,6 +64,7 @@ export default function AdminCustomerDetailPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
   const [error, setError] = useState("");
   const [action, setAction] = useState<SecurityAction | null>(null);
   const [reason, setReason] = useState("");
@@ -73,6 +74,7 @@ export default function AdminCustomerDetailPage() {
   const [creditAmount, setCreditAmount] = useState("");
   const [creditReason, setCreditReason] = useState("");
   const inFlight = useRef(false);
+  const latestOrdersRequest = useRef(0);
   const creditAttempt = useRef<{ signature: string; key: string } | null>(null);
   const [feedback, setFeedback] = useState<{
     target: MutationTarget; message: string; failed: boolean;
@@ -107,20 +109,33 @@ export default function AdminCustomerDetailPage() {
   }, [refreshCustomer]);
 
   const loadOrders = useCallback(async () => {
+    const request = ++latestOrdersRequest.current;
     setOrdersLoading(true);
+    setOrdersError("");
     try {
-      setOrders(await nestjsApi.customers.orders(params.id, page));
+      const result = await nestjsApi.customers.orders(params.id, page);
+      if (request === latestOrdersRequest.current) setOrders(result);
     } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Failed to load orders.",
-      );
+      if (request !== latestOrdersRequest.current) return;
+      setOrdersError(caught instanceof Error ? caught.message : "Failed to load orders.");
     } finally {
-      setOrdersLoading(false);
+      if (request === latestOrdersRequest.current) setOrdersLoading(false);
     }
   }, [page, params.id]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Pending state reflects the network request.
   useEffect(() => void loadCustomer(), [loadCustomer]);
-  useEffect(() => void loadOrders(), [loadOrders]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Pending state reflects the network request.
+    void loadOrders();
+    return () => { latestOrdersRequest.current += 1; };
+  }, [loadOrders]);
+
+  const openModal = useCallback((dialog: HTMLDialogElement | null) => {
+    if (!dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
 
   async function mutate(target: MutationTarget, save: () => Promise<string>) {
     // State alone does not block a second submit before React renders.
@@ -226,7 +241,8 @@ export default function AdminCustomerDetailPage() {
       <div className="adminCustomerError">
         <div className="adminEyebrow">Customer directory</div>
         <h1>Customer unavailable</h1>
-        <p>{error || "Customer not found."}</p>
+        <p role="alert">{error || "Customer not found."}</p>
+        <button className="adminButton" type="button" onClick={loadCustomer}>Retry loading customer</button>
         <Link className="adminButton" href="/admin/customers">
           Back to customers
         </Link>
@@ -235,230 +251,78 @@ export default function AdminCustomerDetailPage() {
   }
 
   return (
-    <>
+    <div className="adminCustomerProfile">
+      <Link className="adminCustomerBack" href="/admin/customers">
+        <ArrowIcon size={15} aria-hidden="true" /> Customers
+      </Link>
       <div className="adminPageHead adminCustomerDetailHead">
         <div>
-          <div className="adminEyebrow">Customer profile</div>
           <h1>{customer.displayName || "Unnamed customer"}</h1>
           <p>
-            {customer.email || "No email"} ·{" "}
+            <span>{customer.email || "No email"}</span>
             <span className={`adminCustomerStatus ${customer.status}`}>
               {label(customer.status)}
             </span>
           </p>
         </div>
-        <Link className="adminButton" href="/admin/customers">
-          Back to customers
-        </Link>
       </div>
+
+      <nav className="adminCustomerJump" aria-label="Customer profile sections">
+        <a href="#customer-orders">Orders</a>
+        <a href="#customer-wallet">Store credit</a>
+        <a href="#customer-notes">Notes</a>
+        <a href="#customer-access">Account access</a>
+      </nav>
 
       {error ? (
         <div className="adminNotice adminCustomerNotice">{error}</div>
       ) : null}
 
-      <div className="adminCustomerDetailGrid">
-        <section
-          className="adminPanel"
-          aria-labelledby="customer-overview-heading"
-        >
-          <div className="adminPanelHead">
-            <h2 id="customer-overview-heading">Customer overview</h2>
-            <span>Read-only identity</span>
-          </div>
-          <dl className="adminCustomerFacts">
-            <div>
-              <dt>Name</dt>
-              <dd>{customer.displayName || "Not provided"}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{customer.email || "Not provided"}</dd>
-            </div>
-            <div>
-              <dt>Customer ID</dt>
-              <dd>{customer.id}</dd>
-            </div>
-            <div>
-              <dt>Email verification</dt>
-              <dd>{customer.emailVerified ? "Verified" : "Not verified"}</dd>
-            </div>
-            <div>
-              <dt>Last login</dt>
-              <dd>{date(customer.lastLoginAt)}</dd>
-            </div>
-            <div>
-              <dt>Created</dt>
-              <dd>{date(customer.createdAt)}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section
-          className="adminPanel adminCustomerSecurity"
-          aria-labelledby="customer-security-heading"
-        >
-          <div className="adminPanelHead">
-            <h2 id="customer-security-heading">Account status</h2>
-            <span className={`adminCustomerStatus ${customer.status}`}>
-              {label(customer.status)}
-            </span>
-          </div>
-          <p>
-            Status changes revoke active sessions when access is restricted.
-          </p>
-          <div className="adminCustomerActions">
-            {availableActions().map((item) => (
-              <button
-                className={`adminButton ${item === "ban" ? "danger" : ""}`}
-                key={item}
-                disabled={submitting}
-                onClick={() => { setFeedback(null); setAction(item); }}
-              >
-                {label(item)}
-              </button>
-            ))}
-            <button className="adminButton" disabled={submitting} onClick={() => { setFeedback(null); setAction("revoke"); }}>
-              Revoke all sessions
-            </button>
-          </div>
-          {!action && mutationNotice("security")}
-        </section>
-      </div>
-
       <section
-        className="adminPanel adminCustomerSection adminWalletPanel"
-        aria-labelledby="customer-wallet-heading"
+        className="adminPanel adminCustomerSection"
+        aria-labelledby="customer-overview-heading"
       >
         <div className="adminPanelHead">
+          <h2 id="customer-overview-heading">Customer details</h2>
+        </div>
+        <dl className="adminCustomerFacts">
           <div>
-            <h2 id="customer-wallet-heading">Wallet / Store Credit</h2>
-            <p>Append-only USD credit. Balance cannot be edited directly.</p>
+            <dt>Customer ID</dt>
+            <dd>{customer.id}</dd>
           </div>
-          <button className="adminButton" disabled={submitting} onClick={() => { setFeedback(null); setCreditOpen(true); }}>
-            Add credit
-          </button>
-        </div>
-        {!creditOpen && mutationNotice("credit")}
-        {customer.status !== "active" ? (
-          <div className="adminNotice">
-            This customer is {customer.status}. Credit may be added for an operational reason, but it cannot be spent until the account is active.
-          </div>
-        ) : null}
-        <div className="adminWalletBalance">
-          <span>Available store credit</span>
-          <strong>{money(wallet?.balanceMinor ?? 0, wallet?.currency ?? "USD")}</strong>
-          <small>USD</small>
-        </div>
-        {wallet?.transactions.length ? (
-          <div className="adminOrderTableShell adminCustomerNestedTable">
-            <table className="adminOrderTable">
-              <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Balance</th><th>Reference</th></tr></thead>
-              <tbody>{wallet.transactions.map((transaction) => (
-                <tr key={transaction.id}>
-                  <td data-label="Date">{date(transaction.createdAt)}</td>
-                  <td data-label="Type">{label(transaction.type)}</td>
-                  <td data-label="Amount" className={transaction.type === "admin_credit" ? "walletCredit" : "walletDebit"}>
-                    {transaction.type === "admin_credit" ? "+" : "−"}{money(transaction.amountMinor, transaction.currency)}
-                  </td>
-                  <td data-label="Balance">{money(transaction.balanceAfterMinor, transaction.currency)}</td>
-                  <td data-label="Reference">{transaction.orderNumber || transaction.reason || "—"}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        ) : <p className="adminCustomerEmpty">No wallet transactions yet.</p>}
-      </section>
-
-      <section
-        className="adminPanel adminCustomerSection"
-        aria-labelledby="customer-auth-heading"
-      >
-        <div className="adminPanelHead">
-          <h2 id="customer-auth-heading">Authentication methods</h2>
-          <span>{customer.authenticationMethods.length} linked</span>
-        </div>
-        {customer.authenticationMethods.length ? (
-          <ul className="adminCustomerMethods">
-            {customer.authenticationMethods.map((method) => (
-              <li key={method.provider}>
-                <span className="adminCustomerProvider">
-                  {providerLabel(method.provider)}
-                </span>
-                <small>Linked {date(method.linkedAt)}</small>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="adminCustomerEmpty">
-            No authentication method is linked.
-          </p>
-        )}
-      </section>
-
-      <section
-        className="adminPanel adminCustomerSection"
-        aria-labelledby="customer-sessions-heading"
-      >
-        <div className="adminPanelHead">
           <div>
-            <h2 id="customer-sessions-heading">Sessions</h2>
-            <p>Safe lifecycle metadata only. Tokens are never displayed.</p>
+            <dt>Email verification</dt>
+            <dd>{customer.emailVerified ? "Verified" : "Not verified"}</dd>
           </div>
-          <span>Latest 20</span>
-        </div>
-        {customer.sessions.length ? (
-          <div className="adminOrderTableShell adminCustomerNestedTable">
-            <table className="adminOrderTable adminCustomerSessionTable">
-              <thead>
-                <tr>
-                  <th>Session</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th>Expires</th>
-                  <th>Revoked</th>
-                </tr>
-              </thead>
-              <tbody>
-                {customer.sessions.map((session) => (
-                  <tr key={session.id}>
-                    <td data-label="Session">
-                      <code>{session.id}</code>
-                    </td>
-                    <td data-label="Status">
-                      <span
-                        className={`adminCustomerSession ${session.status}`}
-                      >
-                        {label(session.status)}
-                      </span>
-                    </td>
-                    <td data-label="Created">{date(session.createdAt)}</td>
-                    <td data-label="Expires">{date(session.expiresAt)}</td>
-                    <td data-label="Revoked">{date(session.revokedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div>
+            <dt>Last login</dt>
+            <dd>{date(customer.lastLoginAt)}</dd>
           </div>
-        ) : (
-          <p className="adminCustomerEmpty">
-            No sessions recorded for this customer.
-          </p>
-        )}
+          <div>
+            <dt>Created</dt>
+            <dd>{date(customer.createdAt)}</dd>
+          </div>
+        </dl>
       </section>
 
       <section
         className="adminPanel adminCustomerSection"
+        id="customer-orders"
         aria-labelledby="customer-orders-heading"
       >
         <div className="adminPanelHead">
           <div>
             <h2 id="customer-orders-heading">Order history</h2>
-            <p>Historical totals come from authoritative Order snapshots.</p>
           </div>
-          <span>{orders?.total ?? 0} total</span>
+          {orders && !ordersLoading && !ordersError ? <span>{orders.total} total</span> : null}
         </div>
         {ordersLoading ? (
-          <p className="adminCustomerEmpty">Loading orders...</p>
+          <p className="adminCustomerEmpty" role="status">Loading orders…</p>
+        ) : ordersError ? (
+          <div className="adminCustomerEmpty">
+            <p role="alert">{ordersError}</p>
+            <button className="adminButton" type="button" onClick={loadOrders}>Retry loading orders</button>
+          </div>
         ) : orders?.items.length ? (
           <>
             <div className="adminOrderTableShell adminCustomerNestedTable">
@@ -512,7 +376,7 @@ export default function AdminCustomerDetailPage() {
                 </tbody>
               </table>
             </div>
-            <div className="adminOrderPager">
+            {orders.totalPages > 1 && <div className="adminOrderPager">
               <button
                 className="adminButton"
                 disabled={page <= 1 || ordersLoading}
@@ -530,7 +394,7 @@ export default function AdminCustomerDetailPage() {
               >
                 Next
               </button>
-            </div>
+            </div>}
           </>
         ) : (
           <p className="adminCustomerEmpty">This customer has no orders.</p>
@@ -538,7 +402,53 @@ export default function AdminCustomerDetailPage() {
       </section>
 
       <section
+        className="adminPanel adminCustomerSection adminWalletPanel"
+        id="customer-wallet"
+        aria-labelledby="customer-wallet-heading"
+      >
+        <div className="adminPanelHead">
+          <div>
+            <h2 id="customer-wallet-heading">Store credit</h2>
+            <p>Credit is added as a new transaction.</p>
+          </div>
+          <button className="adminButton" disabled={submitting} onClick={() => { setFeedback(null); setCreditOpen(true); }}>
+            Add credit
+          </button>
+        </div>
+        {!creditOpen && mutationNotice("credit")}
+        {customer.status !== "active" ? (
+          <div className="adminNotice">
+            This customer is {customer.status}. Credit may be added for an operational reason, but it cannot be spent until the account is active.
+          </div>
+        ) : null}
+        <div className="adminWalletBalance">
+          <span>Available store credit</span>
+          <strong>{money(wallet?.balanceMinor ?? 0, wallet?.currency ?? "USD")}</strong>
+          <small>USD</small>
+        </div>
+        {wallet?.transactions.length ? (
+          <div className="adminOrderTableShell adminCustomerNestedTable">
+            <table className="adminOrderTable">
+              <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Balance</th><th>Reference</th></tr></thead>
+              <tbody>{wallet.transactions.map((transaction) => (
+                <tr key={transaction.id}>
+                  <td data-label="Date">{date(transaction.createdAt)}</td>
+                  <td data-label="Type">{label(transaction.type)}</td>
+                  <td data-label="Amount" className={transaction.type === "admin_credit" ? "walletCredit" : "walletDebit"}>
+                    {transaction.type === "admin_credit" ? "+" : "−"}{money(transaction.amountMinor, transaction.currency)}
+                  </td>
+                  <td data-label="Balance">{money(transaction.balanceAfterMinor, transaction.currency)}</td>
+                  <td data-label="Reference">{transaction.orderNumber || transaction.reason || "—"}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <p className="adminCustomerEmpty">No wallet transactions yet.</p>}
+      </section>
+
+      <section
         className="adminPanel adminCustomerSection"
+        id="customer-notes"
         aria-labelledby="customer-notes-heading"
       >
         <div className="adminPanelHead">
@@ -586,6 +496,114 @@ export default function AdminCustomerDetailPage() {
       </section>
 
       <section
+        className="adminPanel adminCustomerSection adminCustomerSecurity"
+        id="customer-access"
+        aria-labelledby="customer-security-heading"
+      >
+        <div className="adminPanelHead">
+          <h2 id="customer-security-heading">Account status</h2>
+          <span className={`adminCustomerStatus ${customer.status}`}>
+            {label(customer.status)}
+          </span>
+        </div>
+        <p>
+          Status changes revoke active sessions when access is restricted.
+        </p>
+        <div className="adminCustomerActions">
+          {availableActions().map((item) => (
+            <button
+              className={`adminButton ${item === "ban" ? "danger" : ""}`}
+              key={item}
+              disabled={submitting}
+              onClick={() => { setFeedback(null); setAction(item); }}
+            >
+              {label(item)}
+            </button>
+          ))}
+          <button className="adminButton" disabled={submitting} onClick={() => { setFeedback(null); setAction("revoke"); }}>
+            Revoke all sessions
+          </button>
+        </div>
+        {!action && mutationNotice("security")}
+      </section>
+
+      <section
+        className="adminPanel adminCustomerSection"
+        aria-labelledby="customer-auth-heading"
+      >
+        <div className="adminPanelHead">
+          <h2 id="customer-auth-heading">Authentication methods</h2>
+          <span>{customer.authenticationMethods.length} linked</span>
+        </div>
+        {customer.authenticationMethods.length ? (
+          <ul className="adminCustomerMethods">
+            {customer.authenticationMethods.map((method) => (
+              <li key={method.provider}>
+                <span className="adminCustomerProvider">
+                  {providerLabel(method.provider)}
+                </span>
+                <small>Linked {date(method.linkedAt)}</small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="adminCustomerEmpty">
+            No authentication method is linked.
+          </p>
+        )}
+      </section>
+
+      <section
+        className="adminPanel adminCustomerSection"
+        aria-labelledby="customer-sessions-heading"
+      >
+        <div className="adminPanelHead">
+          <div>
+            <h2 id="customer-sessions-heading">Sessions</h2>
+          </div>
+          <span>Latest 20</span>
+        </div>
+        {customer.sessions.length ? (
+          <div className="adminOrderTableShell adminCustomerNestedTable">
+            <table className="adminOrderTable adminCustomerSessionTable">
+              <thead>
+                <tr>
+                  <th>Session</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Expires</th>
+                  <th>Revoked</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customer.sessions.map((session) => (
+                  <tr key={session.id}>
+                    <td data-label="Session">
+                      <code>{session.id}</code>
+                    </td>
+                    <td data-label="Status">
+                      <span
+                        className={`adminCustomerSession ${session.status}`}
+                      >
+                        {label(session.status)}
+                      </span>
+                    </td>
+                    <td data-label="Created">{date(session.createdAt)}</td>
+                    <td data-label="Expires">{date(session.expiresAt)}</td>
+                    <td data-label="Revoked">{date(session.revokedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="adminCustomerEmpty">
+            No sessions recorded for this customer.
+          </p>
+        )}
+      </section>
+
+      <section
         className="adminPanel adminCustomerSection"
         aria-labelledby="customer-audit-heading"
       >
@@ -620,12 +638,19 @@ export default function AdminCustomerDetailPage() {
       </section>
 
       {action ? (
-        <div className="adminCustomerModalBackdrop" role="presentation">
+        <dialog
+          className="adminCustomerDialog"
+          ref={openModal}
+          aria-labelledby="customer-action-heading"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (submitting) return;
+            setAction(null);
+            setReason("");
+          }}
+        >
           <form
             className="adminCustomerModal adminPanel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="customer-action-heading"
             onSubmit={submitSecurityAction}
             aria-busy={submitting}
           >
@@ -673,16 +698,22 @@ export default function AdminCustomerDetailPage() {
               </button>
             </div>
           </form>
-        </div>
+        </dialog>
       ) : null}
 
       {creditOpen ? (
-        <div className="adminCustomerModalBackdrop" role="presentation">
+        <dialog
+          className="adminCustomerDialog"
+          ref={openModal}
+          aria-labelledby="wallet-credit-heading"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (submitting) return;
+            setCreditOpen(false);
+          }}
+        >
           <form
             className="adminCustomerModal adminPanel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="wallet-credit-heading"
             onSubmit={submitCredit}
             aria-busy={submitting}
           >
@@ -720,8 +751,8 @@ export default function AdminCustomerDetailPage() {
               </button>
             </div>
           </form>
-        </div>
+        </dialog>
       ) : null}
-    </>
+    </div>
   );
 }

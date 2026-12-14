@@ -20,6 +20,7 @@ function pageHarness(overrides = {}) {
     createNote: async () => ({}), addWalletCredit: async () => ({}), ...overrides,
   }).map(([name, fn]) => [name, async (...args) => { calls.push({ name, args }); return fn(...args); }]));
   const slots = [];
+  const effects = [];
   let cursor = 0;
   const react = {
     useState(initial) {
@@ -28,7 +29,7 @@ function pageHarness(overrides = {}) {
       return [slots[i], value => { slots[i] = value; }];
     },
     useRef(initial) { const i = cursor++; return slots[i] ??= { current: initial }; },
-    useCallback: fn => fn, useEffect() {},
+    useCallback: fn => fn, useEffect(effect) { effects.push(effect); },
   };
   const jsx = (type, props) => ({ type, props });
   const filename = path.resolve(__dirname, '../src/app/admin/customers/[id]/page.tsx');
@@ -43,7 +44,7 @@ function pageHarness(overrides = {}) {
     })[name],
   }, { filename });
   let tree;
-  function render() { cursor = 0; tree = exports.default(); }
+  function render() { cursor = 0; effects.length = 0; tree = exports.default(); }
   function nodes(node) {
     if (!node || typeof node !== 'object') return [];
     if (Array.isArray(node)) return node.flatMap(nodes);
@@ -57,9 +58,9 @@ function pageHarness(overrides = {}) {
   function button(name) { return find(n => n.type === 'button' && text(n) === name); }
   function input(id, value) { find(n => n.props?.id === id).props.onChange({ target: { value } }); render(); }
   function open(name) { button(name).props.onClick(); render(); }
-  function submit() { return find(n => n.type === 'form' && n.props.role === 'dialog').props.onSubmit; }
+  function submit() { return nodes(find(n => n.type === 'dialog')).find(n => n.type === 'form').props.onSubmit; }
   render();
-  return { calls, render, input, open, submit, button, find, text: () => text(tree),
+  return { calls, render, input, open, submit, button, find, startOrderLoad: () => effects[1](), text: () => text(tree),
     notices: () => nodes(tree).filter(n => n.props?.role === 'status' || n.props?.role === 'alert') };
 }
 const event = { preventDefault() {} };
@@ -101,7 +102,7 @@ test('credit retry retains its key after an ambiguous failure and displays error
   h.open('Add credit'); h.input('wallet-credit-amount', '0.25'); h.input('wallet-credit-reason', 'QA credit reason');
   await h.submit()(event); h.render();
   assert.match(h.text(), /Network response lost/);
-  const dialog = h.find(n => n.props?.role === 'dialog');
+  const dialog = h.find(n => n.type === 'dialog');
   assert.ok(JSON.stringify(dialog).includes('Network response lost'));
   h.button('Cancel').props.onClick(); h.render();
   h.open('Add credit');
@@ -127,4 +128,23 @@ test('invalid USD amounts cannot call wallet API', async () => {
     assert.equal(h.calls.length, 0);
     assert.match(h.text(), /Enter a USD amount/);
   }
+});
+
+test('order history offers a retry on failure and only shows empty after a successful read', async () => {
+  let attempts = 0;
+  const h = pageHarness({
+    orders: async () => {
+      if (++attempts === 1) throw new Error('Order history is unavailable.');
+      return { items: [], total: 0, page: 1, totalPages: 1 };
+    },
+  });
+  h.startOrderLoad();
+  await new Promise(setImmediate);
+  h.render();
+  assert.match(h.text(), /Order history is unavailable/);
+  assert.doesNotMatch(h.text(), /This customer has no orders/);
+  await h.button('Retry loading orders').props.onClick();
+  h.render();
+  assert.match(h.text(), /This customer has no orders/);
+  assert.doesNotMatch(h.text(), /Order history is unavailable/);
 });

@@ -28,24 +28,49 @@ import "./globals.css";
 const storefrontUrl =
   process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3000";
 
-const nav = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/games", label: "Games", icon: Gamepad2 },
-  { href: "/admin/categories", label: "Categories", icon: Tags },
-  { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/coupons", label: "Coupons", icon: Tags },
-  { href: "/admin/payment-eligibility", label: "Payment Eligibility", icon: Settings },
-  { href: "/admin/blogs", label: "Blog", icon: BookOpen },
-  { href: "/admin/reviews", label: "Reviews", icon: MessageCircle },
-  { href: "/admin/legal-pages", label: "Legal Pages", icon: FileText },
-  { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
-  { href: "/admin/rentals", label: "Rentals", icon: Gamepad2 },
-  { href: "/admin/chats", label: "Chats", icon: Headset },
-  { href: "/admin/content", label: "Content", icon: FileText },
-  { href: "/admin/seo", label: "SEO", icon: Search },
-  { href: "/admin/customers", label: "Customers", icon: Users },
-  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
+const navGroups = [
+  {
+    label: "Overview",
+    links: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Operations",
+    links: [
+      { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
+      { href: "/admin/rentals", label: "Rentals", icon: Gamepad2 },
+      { href: "/admin/chats", label: "Chats", icon: Headset },
+      { href: "/admin/customers", label: "Customers", icon: Users },
+    ],
+  },
+  {
+    label: "Catalog",
+    links: [
+      { href: "/admin/games", label: "Games", icon: Gamepad2 },
+      { href: "/admin/categories", label: "Categories", icon: Tags },
+      { href: "/admin/products", label: "Products", icon: Package },
+      { href: "/admin/coupons", label: "Coupons", icon: Tags },
+    ],
+  },
+  {
+    label: "Publishing",
+    links: [
+      { href: "/admin/blogs", label: "Blog", icon: BookOpen },
+      { href: "/admin/reviews", label: "Reviews", icon: MessageCircle },
+      { href: "/admin/content", label: "Content", icon: FileText },
+      { href: "/admin/seo", label: "SEO", icon: Search },
+      { href: "/admin/legal-pages", label: "Legal Pages", icon: FileText },
+    ],
+  },
+  {
+    label: "Configuration",
+    links: [
+      { href: "/admin/payment-eligibility", label: "Payment Eligibility", icon: Settings },
+      { href: "/admin/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ] as const;
 
 export default function AdminLayout({
@@ -55,7 +80,7 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const isLoginPage = pathname === "/admin/login";
-  const activeSection = nav.find(({ href }) =>
+  const activeSection = navGroups.flatMap(({ links }) => [...links]).find(({ href }) =>
     isAdminRouteActive(pathname, href),
   );
 
@@ -142,25 +167,28 @@ export default function AdminLayout({
           Mehta<span>XD</span>
         </span>
       </Link>
-      <div className="adminStoreLabel">
-        <span className="adminDot" /> Single-store admin
-      </div>
       <nav className="adminNav" aria-label="Admin navigation">
-        {nav.map(({ href, label, icon: Icon }) => {
-          const active = isAdminRouteActive(pathname, href);
-          return (
-            <Link
-              href={href}
-              key={href}
-              className="adminNavLink"
-              aria-current={active ? "page" : undefined}
-              onClick={mobile ? () => closeDrawer(false) : undefined}
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-            </Link>
-          );
-        })}
+        {navGroups.map(({ label: group, links }) => (
+          <div className="adminNavGroup" key={group} role="group" aria-label={group}>
+            <span className="adminNavGroupLabel" aria-hidden="true">{group}</span>
+            {links.map(({ href, label, icon: Icon }) => {
+              const active = isAdminRouteActive(pathname, href);
+
+              return (
+                <Link
+                  href={href}
+                  key={href}
+                  className="adminNavLink"
+                  aria-current={active ? "page" : undefined}
+                  onClick={mobile ? () => closeDrawer(false) : undefined}
+                >
+                  <Icon size={17} />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
       <div className="adminSidebarBottom">
         <a

@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Loader2, RotateCcw, Search } from "@/components/icons";
 import {
   type AdminCustomerListItem,
@@ -55,26 +55,32 @@ export default function AdminCustomersPage() {
     [page, search, status],
   );
 
-  useEffect(() => {
-    void loadCustomers();
-  }, [params]);
-
-  async function loadCustomers() {
+  const latestRequest = useRef(0);
+  const loadCustomers = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setError("");
     try {
       const response = await nestjsApi.customers.list(params);
+      if (request !== latestRequest.current) return;
       setCustomers(response.items);
       setTotal(response.total);
       setTotalPages(Math.max(response.totalPages, 1));
     } catch (caught) {
+      if (request !== latestRequest.current) return;
       setError(
         caught instanceof Error ? caught.message : "Failed to load customers.",
       );
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
-  }
+  }, [params]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Pending state reflects the network request.
+    void loadCustomers();
+    return () => { latestRequest.current += 1; };
+  }, [loadCustomers]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,11 +97,9 @@ export default function AdminCustomersPage() {
     <div className="adminOperationalPage adminCustomersListPage">
       <div className="adminPageHead">
         <div>
-          <div className="adminEyebrow">Customer directory</div>
           <h1>Customers</h1>
           <p>
-            Review customer identity, authentication methods, sessions, and
-            order history.
+            Find a customer and review their orders or account.
           </p>
         </div>
         <button
@@ -140,18 +144,19 @@ export default function AdminCustomersPage() {
           </select>
         </label>
         <div className="adminCustomerTotal">
-          <strong>{total}</strong>
+          <strong>{loading || error ? "—" : total}</strong>
           <span>customers</span>
         </div>
       </div>
 
-      {error ? (
-        <div className="adminNotice adminCustomerNotice">{error}</div>
-      ) : null}
-
       {loading ? (
-        <div className="adminOrderState">
+        <div className="adminOrderState" role="status">
           <Loader2 size={28} /> Loading customers...
+        </div>
+      ) : error ? (
+        <div className="adminPanel adminOrderState">
+          <p role="alert">{error}</p>
+          <button className="adminButton" type="button" onClick={loadCustomers}>Retry loading customers</button>
         </div>
       ) : customers.length === 0 ? (
         <div className="adminPanel adminOrderState">
@@ -212,12 +217,12 @@ export default function AdminCustomersPage() {
                   <td className="adminOperationalCreated" data-label="Created">{date(customer.createdAt)}</td>
                   <td className="adminOperationalAction" data-label="Actions">
                     <Link
-                      className="adminIconButton"
+                      className="adminButton"
                       href={`/admin/customers/${customer.id}` as Route}
                       aria-label={`Open customer ${customer.displayName || customer.email || customer.id}`}
                     >
-                      <ArrowUpRight size={16} />
-                      <span className="adminMobileActionLabel">Open customer</span>
+                      <span>Open customer</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
                     </Link>
                   </td>
                 </tr>
@@ -227,7 +232,7 @@ export default function AdminCustomersPage() {
         </div>
       )}
 
-      <div className="adminOrderPager" aria-label="Customer pagination">
+      {!error && totalPages > 1 && <div className="adminOrderPager" aria-label="Customer pagination">
         <button
           className="adminButton"
           onClick={() => setPage((value) => Math.max(1, value - 1))}
@@ -245,7 +250,7 @@ export default function AdminCustomersPage() {
         >
           Next
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
