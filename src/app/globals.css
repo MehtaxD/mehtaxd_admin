@@ -4262,3 +4262,23 @@
   .adminOrderLayout .adminChatViewport { height: clamp(250px, 48dvh, 400px); }
   .adminOrderLayout .adminDeliveryForm { grid-template-columns: 1fr; }
 }
+
+.blogEditorContent .tableWrapper {
+  overflow-x: auto;
+}
+.blogEditorContent table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.blogEditorContent th,
+.blogEditorContent td {
+  padding: 0.5rem;
+  border: 1px solid currentColor;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.blogEditorContent :is(th, td) > :last-child {
+  margin-bottom: 0;
+}

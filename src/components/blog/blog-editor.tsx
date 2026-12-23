@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
 import LinkExtension from "@tiptap/extension-link";
 import ImageExtension from "@tiptap/extension-image";
+import { TableKit, TableHeader } from "@tiptap/extension-table";
+
+const ScopedTableHeader = TableHeader.extend({
+  addAttributes() {
+    return { ...this.parent?.(), scope: { default: null } };
+  },
+});
 
 type DialogKind = "link" | "image" | null;
 type EditorMode = "article" | "game" | "product";
@@ -69,6 +76,10 @@ function EditorToolbar({
   openDialog: (kind: Exclude<DialogKind, null>) => void;
   mode: EditorMode;
 }) {
+  const { inTable } = useEditorState({
+    editor,
+    selector: ({ editor }) => ({ inTable: editor.isActive("table") }),
+  });
   const heading = editor.isActive("heading", { level: 2 })
     ? "2"
     : editor.isActive("heading", { level: 3 })
@@ -169,6 +180,35 @@ function EditorToolbar({
       {mode === "article" && <ToolButton label="Add image" onClick={() => openDialog("image")}>
         ▧
       </ToolButton>}
+      {mode === "article" && <ToolButton
+        label="Insert comparison table"
+        disabled={inTable || !editor.can().insertTable()}
+        onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+      >
+        Table
+      </ToolButton>}
+      {mode === "article" && inTable && (
+        <select
+          aria-label="Edit table"
+          value=""
+          onChange={(event) => {
+            const command = event.target.value;
+            const chain = editor.chain().focus();
+            if (command === "addRow") chain.addRowAfter().run();
+            if (command === "addColumn") chain.addColumnAfter().run();
+            if (command === "deleteRow") chain.deleteRow().run();
+            if (command === "deleteColumn") chain.deleteColumn().run();
+            if (command === "deleteTable") chain.deleteTable().run();
+          }}
+        >
+          <option value="">Edit table</option>
+          <option value="addRow">Add row below</option>
+          <option value="addColumn">Add column after</option>
+          <option value="deleteRow">Delete row</option>
+          <option value="deleteColumn">Delete column</option>
+          <option value="deleteTable">Delete table</option>
+        </select>
+      )}
       <span className="blogToolDivider" />
       <ToolButton
         label="Undo"
@@ -226,6 +266,7 @@ export function BlogEditor({
         defaultProtocol: "https",
       }),
       ...(mode === "article" ? [ImageExtension.configure({ allowBase64: false })] : []),
+      ...(mode === "article" ? [TableKit.configure({ tableHeader: false }), ScopedTableHeader] : []),
     ],
     content: value,
     editorProps: {
