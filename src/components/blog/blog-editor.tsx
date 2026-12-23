@@ -15,6 +15,12 @@ const ScopedTableHeader = TableHeader.extend({
   },
 });
 
+const ArticleImage = ImageExtension.extend({
+  addAttributes() {
+    return { ...this.parent?.(), loading: { default: "lazy" } };
+  },
+});
+
 type DialogKind = "link" | "image" | null;
 type EditorMode = "article" | "game" | "product";
 
@@ -265,7 +271,7 @@ export function BlogEditor({
         linkOnPaste: true,
         defaultProtocol: "https",
       }),
-      ...(mode === "article" ? [ImageExtension.configure({ allowBase64: false })] : []),
+      ...(mode === "article" ? [ArticleImage.configure({ allowBase64: false })] : []),
       ...(mode === "article" ? [TableKit.configure({ tableHeader: false }), ScopedTableHeader] : []),
     ],
     content: value,
