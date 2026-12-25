@@ -1090,6 +1090,9 @@ export default function AdminOrderDetailPage() {
                             : `${label(payment.provider)} provider`}{" "}
                           · {date(payment.createdAt)}
                         </p>
+                        {payment.cardChargeMinor !== undefined && payment.cardChargeCurrency ? (
+                          <p>Card {payment.paidAt ? "charged" : "quote"} {money(payment.cardChargeMinor, payment.cardChargeCurrency)}</p>
+                        ) : null}
                         {payment.reconciliationRequired ? (
                           <p role="alert">
                             Reconciliation required:{" "}

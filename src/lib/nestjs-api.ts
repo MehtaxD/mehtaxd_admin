@@ -833,7 +833,7 @@ export type PaymentAttemptStatus =
   | "refunded"
   | "partially_refunded";
 
-export type PaymentSource = "test" | "wallet";
+export type PaymentSource = "test" | "stripe" | "wallet";
 
 export type AdminOrderQueue =
   | "all"
@@ -857,6 +857,8 @@ export interface AdminPaymentAttempt {
   status: PaymentAttemptStatus;
   amountMinor: number;
   currency: string;
+  cardChargeMinor?: number;
+  cardChargeCurrency?: "EUR";
   expiresAt: string | null;
   paidAt: string | null;
   failedAt: string | null;

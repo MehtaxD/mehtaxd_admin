@@ -53,6 +53,7 @@ function badge(value: string) {
 function paymentSourceLabel(source: string | null | undefined) {
   if (source === "wallet") return "Store Credit";
   if (source === "test") return "Test Provider";
+  if (source === "stripe") return "Stripe";
   return "No attempt";
 }
 
@@ -195,6 +196,7 @@ export default function AdminOrdersPage() {
               <option value="">All sources</option>
             <option value="wallet">Store Credit</option>
             <option value="test">Test Provider</option>
+            <option value="stripe">Stripe</option>
           </select>
         </label>
         <label>

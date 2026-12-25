@@ -27,7 +27,8 @@ test("Product Full Description reuses the constrained Tiptap editor", () => {
   assert.match(editor, /heading: \{ levels: mode === "article" \? \[2, 3, 4\] : \[2, 3\] \}/);
   assert.match(editor, /mode !== "article"/);
   assert.match(editor, /mode === "article" \? \[Underline\] : \[\]/);
-  assert.match(editor, /mode === "article" \? \[ImageExtension/);
+  assert.match(editor, /const ArticleImage = ImageExtension\.extend\(/);
+  assert.match(editor, /mode === "article" \? \[ArticleImage\.configure\(\{ allowBase64: false \}\)\] : \[\]/);
   assert.doesNotMatch(editor, /<form[\s\S]{0,100}className="blogModal"/);
   assert.match(editor, /onClick=\{applyDialog\}/);
 });
