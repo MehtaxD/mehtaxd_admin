@@ -368,6 +368,11 @@ export const nestjsApi = {
         "/admin/payment-profiles/store-default",
         { method: "PATCH", body: JSON.stringify({ profileId }) },
       ),
+    setOrderLimit: (maxOrderUsdMinor: number) =>
+      request<{ maxOrderUsdMinor: number }>(
+        "/admin/payment-profiles/order-limit",
+        { method: "PATCH", body: JSON.stringify({ maxOrderUsdMinor }) },
+      ),
     updateAssignments: (
       id: string,
       data: {
@@ -671,6 +676,7 @@ export interface PaymentAssignmentTarget {
 }
 
 export interface PaymentEligibilityConfiguration {
+  maxOrderUsdMinor: number;
   defaultProfileId: string;
   profiles: PaymentProfile[];
   games: PaymentAssignmentTarget[];

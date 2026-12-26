@@ -54,6 +54,7 @@ const allowed: Record<string, RegExp[]> = {
     new RegExp(`^admin/rentals/${customerUuid}$`),
     new RegExp(`^admin/coupons/${customerUuid}(/featured)?$`),
     /^admin\/payment-profiles\/store-default$/,
+    /^admin\/payment-profiles\/order-limit$/,
     new RegExp(`^admin/payment-profiles/${uuid}(/assignments)?$`),
     new RegExp(`^(games|categories|products)/${uuid}$`),
     new RegExp(`^admin/blogs/${uuid}(/archive)?$`),

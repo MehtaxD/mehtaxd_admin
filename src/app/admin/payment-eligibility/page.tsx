@@ -35,6 +35,7 @@ export default function PaymentEligibilityPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<PaymentProfileInput>(emptyProfile);
   const [defaultProfileId, setDefaultProfileId] = useState("");
+  const [orderLimit, setOrderLimit] = useState("");
   const [assignmentProfileId, setAssignmentProfileId] = useState("");
   const [scope, setScope] = useState<Scope>("product");
   const [search, setSearch] = useState("");
@@ -51,6 +52,7 @@ export default function PaymentEligibilityPage() {
       const next = await nestjsApi.paymentProfiles.configuration();
       setConfig(next);
       setDefaultProfileId(next.defaultProfileId);
+      setOrderLimit((next.maxOrderUsdMinor / 100).toFixed(2));
       setAssignmentProfileId((current) => current || next.profiles[0]?.id || "");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Payment eligibility couldn’t load. Try again.");
@@ -150,6 +152,24 @@ export default function PaymentEligibilityPage() {
     }
   }
 
+  const limitMinor = Math.round(Number(orderLimit) * 100);
+  const validLimit = /^\d+(?:\.\d{1,2})?$/.test(orderLimit) && limitMinor >= 1 && limitMinor <= 100000000;
+
+  async function saveOrderLimit() {
+    if (!validLimit || limitMinor === config?.maxOrderUsdMinor) return;
+    setSaving(true);
+    setError("");
+    try {
+      await nestjsApi.paymentProfiles.setOrderLimit(limitMinor);
+      setNotice("Maximum order subtotal updated.");
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The order limit couldn’t be saved. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function saveAssignments() {
     if (!activeProfile) return;
     const current = new Set(targets.filter((target) => target.paymentProfileId === activeProfile.id).map((target) => target.id));
@@ -222,6 +242,18 @@ export default function PaymentEligibilityPage() {
               {config.profiles.filter((profile) => profile.enabled).map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
             </select>
             <button className="adminButton primary" disabled={saving || defaultProfileId === config.defaultProfileId} onClick={() => void saveDefault()}>{saving ? "Saving…" : "Save default"}</button>
+          </div>
+        </section>
+
+        <section className="paymentDefaultPanel" aria-labelledby="store-order-limit-title">
+          <div>
+            <h2 id="store-order-limit-title">Maximum order subtotal</h2>
+            <p>Applies before coupons and store credit, across payment methods.</p>
+          </div>
+          <div className="paymentDefaultAction">
+            <label htmlFor="store-order-limit">Limit in USD</label>
+            <input id="store-order-limit" className="adminSelect" inputMode="decimal" type="number" min="0.01" max="1000000" step="0.01" value={orderLimit} onChange={(event) => setOrderLimit(event.target.value)} />
+            <button type="button" className="adminButton primary" disabled={saving || !validLimit || limitMinor === config.maxOrderUsdMinor} onClick={() => void saveOrderLimit()}>Save limit</button>
           </div>
         </section>
 
